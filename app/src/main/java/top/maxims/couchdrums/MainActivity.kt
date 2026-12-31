@@ -99,6 +99,8 @@ class MainActivity : ComponentActivity(), Actions {
     /* ---------- what the screens ask for ---------- */
 
     override fun allow() = ask.launch(arrayOf(CAMERA, RECORD_AUDIO))
+    /** Opens in the browser: the app itself has no internet. */
+    override fun policy() { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://maxims.top/couchdrums/privacy.html"))) } }
     override fun tap(d: Drum) = engine.tap(d)
     override fun move(d: Drum, x: Float, y: Float) { stage.zones = stage.zones + (d to stage.zones.getValue(d).copy(x = x, y = y)); saveZones(); engine.zones(stage.zones, true) }
     override fun resetZones() { stage.zones = defaultZones(stage.prefs.front); saveZones(); engine.zones(stage.zones, true); engine.teach(null) }

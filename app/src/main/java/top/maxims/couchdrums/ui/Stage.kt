@@ -54,6 +54,7 @@ interface Actions {
     fun remove(d: Drum) {}
     fun resetZones() {}
     fun allow() {}
+    fun policy() {}
     fun playTake(id: String) {}
     fun shareTake(id: String, midi: Boolean) {}
     fun deleteTake(id: String) {}

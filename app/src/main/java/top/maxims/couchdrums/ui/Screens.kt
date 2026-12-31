@@ -210,7 +210,7 @@ private val ORDER = listOf(Drum.Crash1, Drum.Crash2, Drum.Ride, Drum.Hat, Drum.T
     Part(S.answer) { Pick(S.fast, S.exact, p.wait > 20) { a.set(p.copy(wait = if (it) 35 else 10)) } }
     Part(S.sens) { Line(p.sensitivity, S.sens) { a.set(p.copy(sensitivity = it)) } }
     Part(S.volume) { Line(p.volume, S.volume) { a.set(p.copy(volume = it)) } }
-    T(S.privacy, 12, C.dim, modifier = Modifier.padding(top = 12.dp)); T(S.credits, 12, C.dim)
+    T(S.privacy, 12, C.dim, modifier = Modifier.padding(top = 12.dp)); Btn(S.policy, a::policy); T(S.credits, 12, C.dim)
 }
 
 @Composable private fun Welcome(a: Actions) = BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {

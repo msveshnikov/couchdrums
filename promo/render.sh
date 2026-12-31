@@ -1,0 +1,3 @@
+#!/bin/bash
+# renders the named shots one after another: bash render.sh main feed1 ...
+cd "$(dirname "$0")"; for s in "$@"; do "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P scene.py -- $s 2>&1 | grep -E 'DONE|Error' ; done

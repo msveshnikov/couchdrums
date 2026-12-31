@@ -1,8 +1,11 @@
-.gradle
-build
-shots
-local.properties
-keystore.properties
+*.apk
 *.keystore
 *.task
-*.apk
+.gradle
+.kotlin
+build
+build
+keystore.properties
+local.properties
+promo/out
+shots

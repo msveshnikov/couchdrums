@@ -53,6 +53,7 @@ object S {
     val welcomeText get() = t("Наведи камеру на руки, возьми палочки, линейки или что есть и бей по подушкам. Микрофон слышит удар, камера видит, куда он пришёлся, а играет настоящая метал-установка.",
         "Point the camera at your hands, grab sticks, rulers or anything and hit the pillows. The microphone hears each hit, the camera sees where it lands, and a real metal kit plays.")
     val privacy get() = t("Видео и звук остаются в телефоне. У приложения нет доступа в интернет.", "Video and sound stay on the phone. The app has no internet access.")
+    val policy get() = t("Политика конфиденциальности", "Privacy policy")
     val allow get() = t("Включить камеру и микрофон", "Turn on camera and microphone")
     val teachTitle get() = t("Где что стоит", "Place your drums")
     val teachText get() = t("Выбери барабан и ударь 4 раза по его месту. Яркие уже на сцене, тусклые можно добавить.", "Pick a drum and hit its spot 4 times. Bright ones are on stage, dim ones can be added.")
