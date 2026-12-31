@@ -52,15 +52,23 @@ import kotlin.math.*
 @Composable private fun View(s: Stage, a: Actions, camera: @Composable (Modifier) -> Unit, m: Modifier) = Box(m.clip(RoundedCornerShape(18.dp)).background(C.panel)) {
     camera(Modifier.fillMaxSize())
     Kit(s, a, Modifier.fillMaxSize())
-    val note = if (!s.ready) S.loading else if (!s.bodySeen && s.page == Page.Play) S.noBody else s.hint
-    if (note != null) Box(Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD90F1016)).padding(horizontal = 14.dp, vertical = 8.dp)) { T(note, 13, center = true) }
+    val note = s.problem?.let(S::broken) ?: if (!s.ready) S.loading else s.hint ?: if (s.handsSeen == 0) S.noHands else null
+    if (note != null) Box(Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD90F1016)).padding(horizontal = 14.dp, vertical = 8.dp)) { T(note, 13, if (s.problem != null) C.red else C.text, center = true) }
+    Status(s, Modifier.align(Alignment.BottomStart).padding(8.dp))
+}
+
+/** What the app notices right now: hands and sound. */
+@Composable private fun Status(s: Stage, m: Modifier) = Row(m.clip(RoundedCornerShape(10.dp)).background(Color(0xB30F1016)).padding(horizontal = 10.dp, vertical = 5.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+    Box(Modifier.size(8.dp).clip(CircleShape).background(if (s.handsSeen > 0) Color(0xFF2EE6B0) else C.dim)); T(S.hands(s.handsSeen), 11, lines = 1); Spacer(Modifier.width(4.dp)); T(S.mic, 11)
+    Canvas(Modifier.size(54.dp, 8.dp)) { s.tick; val v = (s.mic / 2).coerceIn(0f, 1f); val r = CornerRadius(size.height / 2)
+        drawRoundRect(C.line, cornerRadius = r); drawRoundRect(if (v >= .5f) C.hot else C.dim, size = Size(size.width * v, size.height), cornerRadius = r); drawLine(C.text, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.5.dp.toPx()) }
 }
 
 /** The neon drums over the camera picture. */
 @Composable private fun Kit(s: Stage, a: Actions, m: Modifier) {
     val measure = rememberTextMeasurer(); val zones by rememberUpdatedState(s.zones); val teach = s.page == Page.Teach
     val label = TextStyle(fontFamily = Fonts.body, fontWeight = FontWeight(700), fontSize = 11.sp)
-    fun drumAt(o: Offset, w: Float, h: Float) = zones.minByOrNull { (_, z) -> ((o.x / w - z.x) / z.rx).pow(2) + ((o.y / h - z.y) / z.ry).pow(2) }
+    fun drumAt(o: Offset, w: Float, h: Float) = zones.filter { it.value.on }.minByOrNull { (_, z) -> ((o.x / w - z.x) / z.rx).pow(2) + ((o.y / h - z.y) / z.ry).pow(2) }
         ?.takeIf { (_, z) -> ((o.x / w - z.x) / z.rx).pow(2) + ((o.y / h - z.y) / z.ry).pow(2) < 3f }?.key
     Canvas(m.semantics { contentDescription = Drum.entries.joinToString { S.name(it) } }
         .pointerInput(teach) {
@@ -71,7 +79,9 @@ import kotlin.math.*
         }.then(if (teach) Modifier.pointerInput(Unit) { detectTapGestures { drumAt(it, size.width.toFloat(), size.height.toFloat())?.let(a::teach) } } else Modifier)) {
         val now = s.tick
         drawRect(Brush.verticalGradient(listOf(Color(0x66080A12), Color(0x8C080A12))))
-        for (d in Drum.entries.sortedBy { zones.getValue(it).y }) {
+        // sparks where something moves
+        val mo = s.motion; val mw = s.motionW; if (mo.isNotEmpty()) { val mh = mo.size / mw; for (i in mo.indices) if (mo[i] > 3f) drawCircle(C.hot.copy(alpha = min(.55f, mo[i] / 45f)), size.width / mw * .28f, Offset((i % mw + .5f) * size.width / mw, (i / mw + .5f) * size.height / mh)) }
+        for (d in Drum.entries.filter { zones.getValue(it).on }.sortedBy { zones.getValue(it).y }) {
             val z = zones.getValue(d); val at = s.flashAt[d.ordinal]
             val f = if (at == 0L) 0f else exp(-(now - at).coerceAtLeast(0) / 1.6e8f) * (.5f + .5f * s.flashV[d.ordinal])
             val off = teach && s.teaching != null && s.teaching != d
@@ -81,7 +91,7 @@ import kotlin.math.*
             drawRoundRect(if (f > .3f) d.tint else Color(0xCC0F1016), Offset(x - 5.dp.toPx(), y - 1.dp.toPx()), Size(t.size.width + 10.dp.toPx(), t.size.height + 2.dp.toPx()), CornerRadius(5.dp.toPx()))
             drawText(t, topLeft = Offset(x, y))
         }
-        s.body?.let { b -> if (s.prefs.showBody) for (l in Limb.entries) if (b.seen[l.ordinal] > .35f) {
+        s.body?.let { b -> if (now - b.t < 400_000_000L) for (l in Limb.entries) if (b.seen[l.ordinal] > .35f) {
             val p = Offset(b.xy[2 * l.ordinal] * size.width, b.xy[2 * l.ordinal + 1] * size.height)
             drawCircle(Color.White.copy(alpha = .25f), 9.dp.toPx(), p); drawCircle(Color.White, 3.5f.dp.toPx(), p) } }
     }
@@ -127,7 +137,7 @@ fun DrawScope.drum(d: Drum, c: Offset, r: Size, f: Float, alpha: Float = 1f) {
 
 /** The last three seconds of every drum and the strength of its last blow. */
 @Composable private fun Lanes(s: Stage, a: Actions, m: Modifier) = Column(m.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.panel).padding(horizontal = 10.dp, vertical = 4.dp)) {
-    for (d in ORDER) Row(Modifier.fillMaxWidth().weight(1f).clickable(role = Role.Button) { a.tap(d) }, verticalAlignment = Alignment.CenterVertically) {
+    for (d in ORDER.filter { s.zones.getValue(it).on }) Row(Modifier.fillMaxWidth().weight(1f, false).heightIn(max = 56.dp).clickable(role = Role.Button) { a.tap(d) }, verticalAlignment = Alignment.CenterVertically) {
         T(S.short(d), 12, d.tint, 600, Modifier.width(76.dp), lines = 1)
         Canvas(Modifier.weight(1f).fillMaxHeight()) {
             val now = s.tick; val u = 1.dp.toPx(); val span = 3e9f; val bar = 46 * u; val w = size.width - bar - 10 * u; val y = size.height / 2
@@ -158,12 +168,12 @@ private val ORDER = listOf(Drum.Crash1, Drum.Crash2, Drum.Ride, Drum.Hat, Drum.T
     if (d == null) T(S.teachText, 13, C.dim) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(4) { i -> Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(if (i < s.teachCount) d.tint else C.raised)) } }
     FlowRow(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (x in ORDER) { val on = x == d
-            Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (on) x.tint else C.raised).clickable(role = Role.Button) { a.teach(if (on) null else x) }.padding(horizontal = 13.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+        for (x in ORDER) { val on = x == d; val here = s.zones.getValue(x).on
+            Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (on) x.tint else if (here) C.raised else C.panel).clickable(role = Role.Button) { a.teach(if (on) null else x) }.padding(horizontal = 13.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 if (s.zones.getValue(x).taught) Glyph(Icons.check, if (on) C.back else x.tint, 16.dp)
-                T(S.short(x), 13, if (on) C.back else C.text, 600, lines = 1) } }
+                T(S.short(x), 13, if (on) C.back else if (here) C.text else C.dim, 600, lines = 1) } }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn(S.reset, a::resetZones); Btn(S.done, { a.open(Page.Play) }, Modifier.weight(1f), fill = C.hot, ink = Color(0xFF1B0B03)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (d != null) Btn(S.remove, { a.remove(d) }) else Btn(S.reset, a::resetZones); Btn(S.done, { a.open(Page.Play) }, Modifier.weight(1f), fill = C.hot, ink = Color(0xFF1B0B03)) }
 }
 
 /* ---------- the other pages ---------- */
@@ -195,6 +205,7 @@ private val ORDER = listOf(Drum.Crash1, Drum.Crash2, Drum.Ride, Drum.Hat, Drum.T
     val p = s.prefs
     Part(S.mode, if (p.air) S.airText else S.couchText) { Pick(S.couch, S.air, p.air) { a.set(p.copy(air = it)) } }
     Part(S.with) { Pick(S.sticks, S.hands, !p.sticks) { a.set(p.copy(sticks = !it)) } }
+    Part(S.kick, if (p.feet) S.kickText else null) { Pick(S.byHand, S.byFoot, p.feet) { a.set(p.copy(feet = it)) } }
     Part(S.camera) { Pick(S.rear, S.front, p.front) { a.set(p.copy(front = it)) } }
     Part(S.answer) { Pick(S.fast, S.exact, p.wait > 20) { a.set(p.copy(wait = if (it) 35 else 10)) } }
     Part(S.sens) { Line(p.sensitivity, S.sens) { a.set(p.copy(sensitivity = it)) } }

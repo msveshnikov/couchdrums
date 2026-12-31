@@ -49,10 +49,10 @@ class MainActivity : ComponentActivity(), Actions {
         S.ru = resources.configuration.locales[0].language in setOf("ru", "be", "uk", "kk")
         Fonts.head = family(R.font.unbounded, 700, 800); Fonts.body = family(R.font.jetbrains, 400, 600, 700)
         store = getSharedPreferences("prefs", MODE_PRIVATE); takes = Takes(this)
-        stage.prefs = Prefs(store.getBoolean("air", false), store.getBoolean("sticks", true), store.getBoolean("front", false), store.getFloat("sens", .55f), store.getFloat("volume", .9f), store.getInt("wait", 10))
+        stage.prefs = Prefs(store.getBoolean("air", false), store.getBoolean("sticks", true), store.getBoolean("front", false), store.getFloat("sens", .55f), store.getFloat("volume", .9f), store.getInt("wait", 10), store.getBoolean("feet", false)); S.feet = stage.prefs.feet
         engine = Engine(this, stage) { h -> stage.hint = h; if (h != null) lifecycleScope.launch { delay(5000); if (stage.hint == h) stage.hint = null } }
         engine.onTaught = { d, z -> stage.zones = stage.zones + (d to z); saveZones(); engine.zones(stage.zones, false)
-            val next = Drum.entries.firstOrNull { !stage.zones.getValue(it).taught }; engine.teach(next) }
+            val next = Drum.entries.firstOrNull { stage.zones.getValue(it).let { z -> z.on && !z.taught } }; engine.teach(next) }
         stage.page = if (allowed()) Page.Play else Page.Welcome
         setContent { Root() }
         if (allowed()) begin()
@@ -70,12 +70,13 @@ class MainActivity : ComponentActivity(), Actions {
     @Composable private fun Root() {
         val turn = LocalConfiguration.current.orientation; val front = stage.prefs.front; val playing = stage.page != Page.Welcome
         val view = remember { PreviewView(this).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } }
-        LaunchedEffect(turn, front) { spot = "zones-$turn-$front"; stage.zones = readZones(); engine.zones(stage.zones, true) }
+        LaunchedEffect(turn, front) { spot = "places-$turn-$front"; stage.zones = readZones(); engine.zones(stage.zones, true) }
         var side by remember { mutableIntStateOf(windowManager.defaultDisplay.rotation) }      // also notices a turn upside down
         val moving = stage.page == Page.Play || stage.page == Page.Teach
         LaunchedEffect(moving) { var seen = 0L; while (moving) withFrameNanos { stage.tick = System.nanoTime(); side = windowManager.defaultDisplay.rotation
-            if (stage.body?.seen?.any { it > .35f } == true) seen = stage.tick
-            stage.bodySeen = stage.tick - seen < 2_000_000_000L; stage.fps = engine.vision.fps } }
+            val n = stage.body?.takeIf { stage.tick - it.t < 600_000_000L }?.let { b -> (0..1).count { b.seen[it] > .35f } } ?: 0
+            if (n >= stage.handsSeen || stage.tick - seen > 900_000_000L) { stage.handsSeen = n; seen = stage.tick }
+            stage.problem = engine.vision.problem; stage.fps = engine.vision.fps } }
         LifecycleResumeEffect(side, front, playing) {
             if (playing) { engine.vision.start(this@MainActivity, view, front, side); engine.start() }
             onPauseOrDispose { engine.vision.stop() }
@@ -91,9 +92,9 @@ class MainActivity : ComponentActivity(), Actions {
 
     private fun readZones(): Map<Drum, Zone> {
         val base = defaultZones(stage.prefs.front); val s = store.getString(spot, null) ?: return base
-        return runCatching { val o = JSONObject(s); base.mapValues { (d, z) -> o.optJSONArray(d.key)?.let { Zone(it.getDouble(0).toFloat(), it.getDouble(1).toFloat(), it.getDouble(2).toFloat(), it.getDouble(3).toFloat(), it.getBoolean(4)) } ?: z } }.getOrDefault(base)
+        return runCatching { val o = JSONObject(s); base.mapValues { (d, z) -> o.optJSONArray(d.key)?.let { Zone(it.getDouble(0).toFloat(), it.getDouble(1).toFloat(), it.getDouble(2).toFloat(), it.getDouble(3).toFloat(), it.getBoolean(4), it.getBoolean(5)) } ?: z } }.getOrDefault(base)
     }
-    private fun saveZones() { val o = JSONObject(); for ((d, z) in stage.zones) o.put(d.key, org.json.JSONArray(listOf(z.x.toDouble(), z.y.toDouble(), z.rx.toDouble(), z.ry.toDouble(), z.taught))); store.edit().putString(spot, o.toString()).apply() }
+    private fun saveZones() { val o = JSONObject(); for ((d, z) in stage.zones) o.put(d.key, org.json.JSONArray(listOf(z.x.toDouble(), z.y.toDouble(), z.rx.toDouble(), z.ry.toDouble(), z.taught, z.on))); store.edit().putString(spot, o.toString()).apply() }
 
     /* ---------- what the screens ask for ---------- */
 
@@ -101,15 +102,19 @@ class MainActivity : ComponentActivity(), Actions {
     override fun tap(d: Drum) = engine.tap(d)
     override fun move(d: Drum, x: Float, y: Float) { stage.zones = stage.zones + (d to stage.zones.getValue(d).copy(x = x, y = y)); saveZones(); engine.zones(stage.zones, true) }
     override fun resetZones() { stage.zones = defaultZones(stage.prefs.front); saveZones(); engine.zones(stage.zones, true); engine.teach(null) }
-    override fun teach(d: Drum?) = engine.teach(d)
+    override fun teach(d: Drum?) {
+        if (d != null && !stage.zones.getValue(d).on) { stage.zones = stage.zones + (d to stage.zones.getValue(d).copy(on = true)); saveZones(); engine.zones(stage.zones, false) }
+        engine.teach(d)
+    }
+    override fun remove(d: Drum) { stage.zones = stage.zones + (d to stage.zones.getValue(d).copy(on = false, taught = false)); saveZones(); engine.zones(stage.zones, false); engine.teach(null) }
     override fun open(p: Page) {
         if (p != Page.Teach) engine.teach(null)
         if (stage.page == Page.Takes) { engine.playTake(null) {}; stage.playingTake = null }
         if (p == Page.Takes) list(); stage.page = p
     }
     override fun set(p: Prefs) {
-        stage.prefs = p; engine.apply(p)
-        store.edit().putBoolean("air", p.air).putBoolean("sticks", p.sticks).putBoolean("front", p.front).putFloat("sens", p.sensitivity).putFloat("volume", p.volume).putInt("wait", p.wait).apply()
+        stage.prefs = p; S.feet = p.feet; engine.apply(p)
+        store.edit().putBoolean("air", p.air).putBoolean("sticks", p.sticks).putBoolean("front", p.front).putFloat("sens", p.sensitivity).putFloat("volume", p.volume).putInt("wait", p.wait).putBoolean("feet", p.feet).apply()
     }
     override fun record() {
         if (stage.recordingSince == 0L) { stage.hits = 0; engine.record(true); stage.recordingSince = System.nanoTime(); return }

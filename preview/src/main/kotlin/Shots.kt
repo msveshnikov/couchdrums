@@ -16,12 +16,13 @@ import kotlin.math.*
 private fun family(f: File, vararg w: Int) = FontFamily(w.map { Font(f, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
 
 private fun stage(page: Page) = Stage().apply {
-    this.page = page; ready = true; bodySeen = true; hits = 78; tick = 20_000_000_000L; recordingSince = 0
+    this.page = page; ready = true; handsSeen = 2; mic = 1.5f; hits = 78; tick = 20_000_000_000L; recordingSince = 0
     val beat = 230_000_000L
     for (i in 14 downTo 0) { val t = tick - i * beat - 40_000_000L
         flash(Hit(t, if (i == 14) Drum.Crash2 else Drum.Hat, .5f + .4f * (i % 2))); if (i % 4 == 2) flash(Hit(t, Drum.Snare, .9f)); if (i % 4 == 0 || i % 8 == 3) flash(Hit(t, Drum.KickR, .85f)); if (i == 9) flash(Hit(t, Drum.Tom, .7f)) }
     for (i in wave.indices) { val k = (i * 10) % 230 / 230f; wave[i] = .55f * exp(-k * 5) * (.6f + .4f * sin(i * 1.7f)) + .003f }
     body = Body(tick, floatArrayOf(.41f, .57f, .25f, .44f, .35f, .85f, .58f, .89f), FloatArray(4) { 1f })
+    motionW = 32; motion = FloatArray(32 * 24) { i -> val x = i % 32; val y = i / 32; val d = hypot(x - 7.5f - (y - 8) * .3f, (y - 8f) * .6f); if (d < 2.6f) 40f * (1 - d / 2.6f) else 0f }
     takes = listOf(TakeInfo("1", "31 дек. 2026 г., 11:42", 74_000, 312), TakeInfo("2", "31 дек. 2026 г., 11:20", 21_000, 64))
 }
 
@@ -37,5 +38,6 @@ fun main(a: Array<String>) {
     shot("play", 400, 860, stage(Page.Play)); shot("play-wide", 860, 390, stage(Page.Play).apply { recordingSince = tick - 14_370_000_000L })
     shot("teach", 400, 860, stage(Page.Teach).apply { teaching = Drum.Snare; teachCount = 2; zones = zones + (Drum.Hat to zones.getValue(Drum.Hat).copy(taught = true)) }); shot("teach-wide", 860, 390, stage(Page.Teach))
     shot("takes", 400, 860, stage(Page.Takes)); shot("settings", 400, 860, stage(Page.Settings)); shot("small", 340, 640, stage(Page.Play))
+    shot("error", 400, 860, stage(Page.Play).apply { handsSeen = 0; problem = "hands: IllegalStateException no caller found" }); shot("nohands", 860, 390, stage(Page.Play).apply { handsSeen = 0; mic = .4f })
     S.ru = false; shot("play-wide-en", 860, 390, stage(Page.Play)); shot("settings-en", 400, 860, stage(Page.Settings))
 }

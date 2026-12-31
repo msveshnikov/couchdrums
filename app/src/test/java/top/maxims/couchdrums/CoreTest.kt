@@ -8,7 +8,7 @@ import kotlin.math.*
 
 /** A pretend drummer: limbs move between the drums in arcs, the camera sees them late and with noise. */
 class Drummer(val hits: List<Pair<Long, Drum>>, seed: Long, val fps: Int = 30, val noise: Float = .006f, val bias: Float = 0f) {
-    private val r = Random(seed); val zones = defaultZones()
+    private val r = Random(seed); val zones = defaultZones(all = true)
     val byLimb: Map<Limb, List<Pair<Long, Drum>>>
     init {
         val m = Limb.entries.associateWith { ArrayList<Pair<Long, Drum>>() }; var left = false
@@ -60,7 +60,7 @@ class CoreTest {
         override fun toString() = "%3d%% right, %2d%% extra".format(100 * ok / (ok + miss), 100 * extra / (ok + miss)) }
 
     /** The order of events is the same as in the app: pictures, a blow, the quick answer, later the exact one. */
-    private fun play(hits: List<Pair<Long, Drum>>, d: Drummer, wait: Long, quick: List<Score>, exact: Score, tr: Tracker = Tracker()) {
+    private fun play(hits: List<Pair<Long, Drum>>, d: Drummer, wait: Long, quick: List<Score>, exact: Score, tr: Tracker = Tracker().apply { zones = defaultZones(all = true); feet = true }) {
         val groups = hits.groupBy({ it.first }, { it.second }).toSortedMap()
         val events = ArrayList<Triple<Long, Int, () -> Unit>>()
         for ((b, now) in d.frames(hits.last().first + 500_000_000L)) events += Triple(now, 0) { tr.add(b) }
@@ -100,8 +100,35 @@ class CoreTest {
         assertTrue(ok >= truth.size * .93); assertTrue(found.size - ok <= truth.size * .04); assertTrue(corr > .75)
     }
 
+    /** A pillow two metres away: a thud of 90..160 Hz only a little louder than the room, with somebody talking nearby. */
+    @Test fun quietPillow() {
+        for ((room, blow) in listOf(.0004f to .006f, .001f to .012f, .003f to .035f)) {
+            val r = Random(9); var hum = 0f; val buf = FloatArray(48000 * 30) { hum += (r.nextGaussian().toFloat() - hum) * .3f; hum * room * 1.6f }
+            val truth = ArrayList<Int>(); var t = 96000; while (t < buf.size - 9000) { thump(buf, t, blow * (.6f + r.nextFloat()), 90 + r.nextInt(70).toDouble(), r); truth += t; t += 9000 + r.nextInt(12000) }
+            val found = ArrayList<Long>(); val d = OnsetDetector(48000) { s, _ -> found += s }; d.sensitivity = .55f; d.moving = 1
+            val b = FloatArray(96); for (o in 0 until buf.size / 96) { buf.copyInto(b, 0, o * 96, o * 96 + 96); d.process(b, 96) }
+            val ok = truth.count { s -> found.any { it - s in -200..1500 } }; println("room $room pillow $blow: heard $ok of ${truth.size}, false ${found.size - ok}")
+            assertTrue(ok >= truth.size * .9); assertTrue(found.size - ok <= truth.size * .1)
+        }
+    }
+
+    /** Something bright falls on one of three places; the camera is late. No hands are known. */
+    @Test fun movementAlone() {
+        val r = Random(4); val z = defaultZones(); val drums = listOf(Drum.Hat, Drum.Snare, Drum.Floor); val m = Motion(); var ok = 0; var all = 0
+        var now = 0L; var place = floatArrayOf(.5f, .2f)
+        fun picture(x: Float, y: Float) { now += 33_000_000L; m.add(now, now, FloatArray(64 * 48) { i -> val dx = (i % 64 + .5f) / 64 - x; val dy = (i / 64 + .5f) / 48 - y; 90f + (i % 7) * 3 + (if (abs(dx) < .05f && dy in -.25f..0f) 80f else 0f) + r.nextGaussian().toFloat() * 1.5f }, 64, 48) }
+        repeat(12) { picture(.5f, .2f) }
+        for (n in 0 until 60) { val d = if (n < 12) drums[n / 4] else drums[r.nextInt(3)]; val q = z.getValue(d); val from = place
+            for (i in 1..8) { val u = i / 10f; picture(from[0] + (q.x - from[0]) * u, from[1] + (q.y - from[1]) * u - .5f * u * (1 - u)) }      // the last 70 ms are not seen yet
+            val t = now + 66_000_000L; val g = m.decide(t, z)?.first
+            for (i in 9..10) picture(from[0] + (q.x - from[0]) * i / 10f, from[1] + (q.y - from[1]) * i / 10f); picture(q.x, q.y - .06f)
+            if (n < 12) { val p = m.place(t)!!; if (n % 4 == 3) println("$d is at ${q.x} ${q.y}, movement at ${"%.2f %.2f".format(p.first, p.second)}"); m.learn(t, d) } else { all++; if (g == d) ok++ }
+            place = floatArrayOf(q.x, q.y - .06f) }
+        println("movement alone: $ok of $all"); assertTrue(ok >= all * .75)
+    }
+
     @Test fun air() {
-        for (bpm in listOf(80, 110)) { val h = groove(bpm, 16); val d = Drummer(h, 3); val tr = Tracker(); val got = ArrayList<Pair<Long, Drum>>()
+        for (bpm in listOf(80, 110)) { val h = groove(bpm, 16); val d = Drummer(h, 3); val tr = Tracker().apply { zones = defaultZones(all = true); feet = true }; val got = ArrayList<Pair<Long, Drum>>()
             for ((b, now) in d.frames(h.last().first + 500_000_000L)) { tr.add(b); tr.strikes(now, false).forEach { got += now to it.drum } }
             val left = got.toMutableList(); var ok = 0; var late = 0L
             for ((t, w) in h) left.firstOrNull { it.second == w && it.first - t in -90_000_000L..150_000_000L }?.let { ok++; late += it.first - t; left.remove(it) }

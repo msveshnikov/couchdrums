@@ -41,18 +41,23 @@ object S {
     val setup get() = t("Обучить", "Teach"); val takes get() = t("Дубли", "Takes"); val settings get() = t("Настройки", "Settings")
     val record get() = t("Записать", "Record"); val stop get() = t("Стоп", "Stop"); val back get() = t("Назад", "Back"); val done get() = t("Готово", "Done")
     val loading get() = t("Собираю установку…", "Setting up the kit…")
-    val noBody get() = t("Не вижу тебя: поставь телефон так, чтобы в кадре были голова, руки и ноги", "I can't see you: put your head, hands and feet in the picture")
+    val noHands get() = t("Наведи камеру на руки, чтобы кисти были крупно. Лицо и ноги не нужны", "Point the camera at your hands so they look big. Face and feet are not needed")
+    fun hands(n: Int) = if (n == 0) t("рук не видно", "no hands") else if (n == 1) t("вижу руку", "one hand") else t("вижу обе руки", "both hands")
+    val mic get() = t("звук", "sound"); val remove get() = t("Убрать", "Remove"); fun broken(s: String) = t("Камера не работает. ", "The camera failed. ") + s
+    val kick get() = t("Бочка", "Kick drum"); val byHand get() = t("Рукой", "By hand"); val byFoot get() = t("Ногой", "By foot")
+    val kickText get() = t("Чтобы играть бочку ногой, ступни должны быть в кадре.", "To play the kick with a foot, your feet must be in the picture.")
     val noHeadphones get() = t("В проводных наушниках удары слышно точнее", "Wired headphones make hits more accurate")
     val wireless get() = t("Bluetooth-наушники опаздывают, лучше проводные", "Bluetooth headphones lag, wired ones are better")
     val saved get() = t("Дубль сохранён", "Take saved"); val nothing get() = t("В дубле нет ударов", "No hits in this take")
     val welcome get() = t("Диван. Подушки.\nБарабаны.", "Couch. Pillows.\nDrums.")
-    val welcomeText get() = t("Поставь телефон напротив, возьми палочки и бей по подушкам. Микрофон слышит удар, камера видит, куда он пришёлся, а играет настоящая метал-установка.",
-        "Lean the phone in front of you, grab your sticks and hit the pillows. The microphone hears each hit, the camera sees where it lands, and a real metal kit plays.")
+    val welcomeText get() = t("Наведи камеру на руки, возьми палочки, линейки или что есть и бей по подушкам. Микрофон слышит удар, камера видит, куда он пришёлся, а играет настоящая метал-установка.",
+        "Point the camera at your hands, grab sticks, rulers or anything and hit the pillows. The microphone hears each hit, the camera sees where it lands, and a real metal kit plays.")
     val privacy get() = t("Видео и звук остаются в телефоне. У приложения нет доступа в интернет.", "Video and sound stay on the phone. The app has no internet access.")
     val allow get() = t("Включить камеру и микрофон", "Turn on camera and microphone")
     val teachTitle get() = t("Где что стоит", "Place your drums")
-    val teachText get() = t("Выбери барабан и ударь 4 раза по его месту. Или перетащи круг пальцем.", "Pick a drum and hit its spot 4 times. Or drag the circle.")
-    fun teachNow(d: Drum) = if (d.foot) t("Топни 4 раза: ${name(d).lowercase()}", "Stomp 4 times: ${name(d).lowercase()}") else t("Ударь 4 раза: ${name(d).lowercase()}", "Hit 4 times: ${name(d).lowercase()}")
+    val teachText get() = t("Выбери барабан и ударь 4 раза по его месту. Яркие уже на сцене, тусклые можно добавить.", "Pick a drum and hit its spot 4 times. Bright ones are on stage, dim ones can be added.")
+    var feet = false
+    fun teachNow(d: Drum) = if (d.foot && feet) t("Топни 4 раза: ${name(d).lowercase()}", "Stomp 4 times: ${name(d).lowercase()}") else t("Ударь 4 раза: ${name(d).lowercase()}", "Hit 4 times: ${name(d).lowercase()}")
     val reset get() = t("Сбросить", "Reset")
     val noTakes get() = t("Пока пусто. Нажми «Записать» на сцене и сыграй что-нибудь.", "Nothing here yet. Tap Record on the stage and play something.")
     fun takeHits(n: Int) = if (ru) "$n " + (if (n % 10 == 1 && n % 100 != 11) "удар" else if (n % 10 in 2..4 && n % 100 !in 12..14) "удара" else "ударов") else if (n == 1) "1 hit" else "$n hits"

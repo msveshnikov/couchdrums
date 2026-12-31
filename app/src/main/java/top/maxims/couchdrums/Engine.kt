@@ -18,7 +18,8 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
     private val tracker = Tracker(); private val motion = Motion()
     private val main = Handler(Looper.getMainLooper())
     private var mixer: Mixer? = null; private var speaker: Speaker? = null; private var mic: Microphone? = null
-    val vision = Vision(c, ::onBody) { t, g, w, h -> motion.add(t, g, w, h, tracker.zones); tracker.aspect = w.toFloat() / h }
+    val vision = Vision(c, ::onBody, { tracker.clear(); tracker.forget() }) { t, g, w, h ->
+        motion.add(t, System.nanoTime(), g, w, h); tracker.aspect = w.toFloat() / h; stage.motion = motion.last; stage.motionW = motion.gw }
 
     /** A blow that was heard: played at [due], checked at [settle]. */
     private class Blow(val t: Long, val v: Float, val due: Long, val settle: Long, var played: Boolean = false, val hits: ArrayList<Hit> = ArrayList())
@@ -45,9 +46,9 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
 
     fun load() { if (kit.isEmpty()) kit = loadKit(c) }
 
-    fun zones(z: Map<Drum, Zone>, forget: Boolean) { tracker.zones = z; if (forget) { tracker.clear(); tracker.forget() } }
+    fun zones(z: Map<Drum, Zone>, forget: Boolean) { tracker.zones = z; if (forget) { tracker.clear(); tracker.forget(); motion.forget() } }
 
-    fun apply(p: Prefs) { detector.sensitivity = p.sensitivity; mixer?.volume = p.volume; vision.sticks = p.sticks }
+    fun apply(p: Prefs) { detector.sensitivity = p.sensitivity; mixer?.volume = p.volume; vision.sticks = p.sticks; vision.feet = p.feet; tracker.feet = p.feet }
 
     fun start() {
         if (speaker != null || kit.isEmpty()) return
@@ -82,9 +83,9 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
             probeOut = max(probeOut, out); for (i in 0 until n) probeMic = max(probeMic, abs(b[i]))
             if (--probe == 0 && probeOut > .05f) echoGain = (probeMic / probeOut).coerceIn(0f, 1.5f)
         }
-        detector.echo = echo * echoGain
+        detector.echo = echo * echoGain; detector.moving = if (teachDrum != null) -1 else motion.moving(System.nanoTime())
         detector.process(b, n)
-        waveTop = max(waveTop, detector.level); if (++waveN == 5) { stage.wave[stage.waveAt % stage.wave.size] = waveTop; stage.waveAt++; waveN = 0; waveTop = 0f }
+        stage.mic = detector.ratio; waveTop = max(waveTop, detector.level); if (++waveN == 5) { stage.wave[stage.waveAt % stage.wave.size] = waveTop; stage.waveAt++; waveN = 0; waveTop = 0f }
         synchronized(lock) {
             val clock = System.nanoTime(); val i = blows.iterator()
             while (i.hasNext()) { val w = i.next()
@@ -102,16 +103,18 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
 
     private fun choose(w: Blow) {
         val teach = teachDrum
-        val who = tracker.decide(w.t)
+        val who = tracker.decide(w.t); val m = motion.decide(w.t, tracker.zones)
         if (teach != null) { hit(Hit(w.t, teach, w.v), w); return }
-        if (who.isNotEmpty()) { for ((i, x) in who.withIndex()) if (w.t - lastHit[x.drum.ordinal] > 60_000_000L) hit(Hit(w.t, x.drum, if (i == 0) w.v else max(.45f, w.v * .85f), x.limb), w) }
-        else if (!tracker.sees) motion.decide(w.t)?.let { hit(Hit(w.t, it, w.v), w) }
+        // the hands say it, and the plain movement when they are unsure or not seen
+        if (who.isNotEmpty() && (who[0].score > .2f || m == null || m.second < .6f)) { for ((i, x) in who.withIndex()) if (w.t - lastHit[x.drum.ordinal] > 60_000_000L) hit(Hit(w.t, x.drum, if (i == 0) w.v else max(.45f, w.v * .85f), x.limb), w) }
+        else if (m != null && w.t - lastHit[m.first.ordinal] > 60_000_000L) hit(Hit(w.t, m.first, w.v), w)
     }
 
     private fun settle(w: Blow) {
         val teach = teachDrum
-        if (teach != null) { tracker.teach(w.t, teach)?.let { main.post { taught(teach, it) } }; return }
+        if (teach != null) { val at = tracker.teach(w.t, teach) ?: motion.place(w.t); motion.learn(w.t, teach); if (at != null) main.post { taught(teach, at) }; return }
         val sure = tracker.settle(w.t); if (sure.isEmpty()) return
+        if (sure.size == 1) motion.learn(w.t, sure[0].drum)
         val r = record ?: return
         // the take keeps what was really hit, even if the quick answer was wrong
         r.removeAll(w.hits.toSet()); for (x in sure) if (r.none { it.drum == x.drum && abs(it.t - w.t) < 90_000_000L }) r += Hit(w.t, x.drum, w.v, x.limb)
@@ -120,7 +123,7 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
     private fun onBody(b: Body) {
         tracker.add(b); stage.body = b
         if (teachDrum != null) return
-        val air = stage.prefs.air; val t = System.nanoTime()
+        val air = stage.prefs.air; val t = System.nanoTime(); if (!air && !stage.prefs.feet) return
         for (s in tracker.strikes(t, feetOnly = !air)) synchronized(lock) {
             if (t - lastHit[s.drum.ordinal] > (if (air) 70_000_000L else 220_000_000L)) hit(Hit(t, s.drum, s.score, s.limb), null)
         }
@@ -134,7 +137,7 @@ class Engine(private val c: Context, val stage: Stage, private val say: (String?
 
     fun tap(d: Drum) = synchronized(lock) { hit(Hit(System.nanoTime(), d, .8f), null) }
 
-    fun teach(d: Drum?) { teachAt.clear(); teachDrum = d; stage.teaching = d; stage.teachCount = 0 }
+    fun teach(d: Drum?) { if (d != null) motion.forget(d); teachAt.clear(); teachDrum = d; stage.teaching = d; stage.teachCount = 0 }
 
     private fun taught(d: Drum, at: Pair<Float, Float>) {
         if (teachDrum != d) return

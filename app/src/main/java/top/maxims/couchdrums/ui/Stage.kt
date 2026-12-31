@@ -7,7 +7,7 @@ enum class Page { Welcome, Play, Teach, Takes, Settings }
 
 /** Settings that are kept between starts. */
 data class Prefs(val air: Boolean = false, val sticks: Boolean = true, val front: Boolean = false, val sensitivity: Float = .55f,
-                 val volume: Float = .9f, val wait: Int = 10, val showBody: Boolean = true)
+                 val volume: Float = .9f, val wait: Int = 10, val feet: Boolean = false)
 
 class TakeInfo(val id: String, val title: String, val length: Long, val hits: Int)
 
@@ -24,7 +24,8 @@ class Stage {
     var playingTake by mutableStateOf<String?>(null)
     var teaching by mutableStateOf<Drum?>(null)
     var teachCount by mutableIntStateOf(0)
-    var bodySeen by mutableStateOf(false)
+    var handsSeen by mutableIntStateOf(0)
+    var problem by mutableStateOf<String?>(null)
     var fps by mutableFloatStateOf(0f)
 
     /** Changes with every picture on the screen. */
@@ -33,6 +34,10 @@ class Stage {
     @Volatile var body: Body? = null
     /** The microphone, one value every 10 ms. */
     val wave = FloatArray(300); @Volatile var waveAt = 0
+    /** Movement in the picture, rows of [motionW] cells. */
+    @Volatile var motion = FloatArray(0); @Volatile var motionW = 32
+    /** Sound against the room: 1 is a blow. */
+    @Volatile var mic = 0f
     val history = java.util.concurrent.ConcurrentLinkedDeque<Hit>()
 
     fun flash(h: Hit) { flashAt[h.drum.ordinal] = h.t; flashV[h.drum.ordinal] = h.velocity; history.addLast(h); while (history.size > 200) history.pollFirst() }
@@ -46,6 +51,7 @@ interface Actions {
     fun open(p: Page) {}
     fun set(p: Prefs) {}
     fun teach(d: Drum?) {}
+    fun remove(d: Drum) {}
     fun resetZones() {}
     fun allow() {}
     fun playTake(id: String) {}

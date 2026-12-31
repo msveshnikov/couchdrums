@@ -1,6 +1,8 @@
 -keepattributes SourceFile,LineNumberTable
 # MediaPipe reads its messages by field names and is called from native code
 -keep class com.google.mediapipe.** { *; }
+# its journal finds classes by name and looks for itself on the call stack: shrunk, it stops the whole tracker (0.1 did not see anybody)
+-keep class com.google.common.flogger.** { *; }
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
 # Only name classes that are surely never called: a missing one is a crash on the phone.
 # the image embedder with a language model, not used:

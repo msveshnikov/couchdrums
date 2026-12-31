@@ -14,6 +14,8 @@ class Choice(val drum: Drum, val limb: Limb, val score: Float, val look: Look)
 class Tracker(var aspect: Float = 1.6f) {
     private val body = ArrayDeque<Body>()
     @Volatile var zones: Map<Drum, Zone> = defaultZones()
+    /** The kick is played with feet; otherwise every drum is for hands. */
+    @Volatile var feet = false
     private val armed = BooleanArray(4) { true }
     private val topY = FloatArray(4) { 1f }
 
@@ -60,10 +62,10 @@ class Tracker(var aspect: Float = 1.6f) {
     }
 
     /** Nearest drum of a limb and its squared distance in zone sizes. */
-    private fun drumAt(limb: Limb, x: Float, y: Float): Pair<Drum, Float> =
-        zones.entries.filter { it.key.foot == limb.foot }.map { (d, z) -> val dx = (x - z.x) / z.rx; val dy = (y - z.y) / z.ry; d to dx * dx + dy * dy }.minBy { it.second }
+    private fun drumAt(limb: Limb, x: Float, y: Float): Pair<Drum, Float>? =
+        zones.entries.filter { it.value.on && if (feet) it.key.foot == limb.foot else !limb.foot }.map { (d, z) -> val dx = (x - z.x) / z.rx; val dy = (y - z.y) / z.ry; d to dx * dx + dy * dy }.minByOrNull { it.second }
 
-    val sees: Boolean @Synchronized get() = body.lastOrNull()?.seen?.any { it > .35f } == true
+    val sees: Boolean @Synchronized get() = body.takeLast(8).any { b -> b.seen.any { it > .35f } }
 
     /** What each limb was doing when a blow was heard, waiting for the exact answer. */
     private class Guess(val t: Long, val feat: Array<FloatArray?>)
@@ -104,7 +106,7 @@ class Tracker(var aspect: Float = 1.6f) {
             val k = limb.ordinal; val f = g.feat[k] ?: continue; val l = look(limb, t) ?: continue
             val s = if (limb.foot) 3f else 1f
             // plain movement: going down is likely, going up is not
-            val (drum, d) = drumAt(limb, l.x, l.y + max(0f, f[3] / s))
+            val (drum, d) = drumAt(limb, l.x, l.y + max(0f, f[3] / s)) ?: continue
             val travel = travel(limb)
             val moving = (l.activity * .1f / travel).coerceIn(0f, 1f)
             val down = 1 / (1 + exp(-f[3] / (if (limb.foot) .012f else .03f)))
@@ -151,7 +153,7 @@ class Tracker(var aspect: Float = 1.6f) {
         val out = ArrayList<Choice>()
         for (limb in Limb.entries) {
             val p = bottom(limb, t) ?: continue; val l = look(limb, t) ?: continue
-            val (drum, d) = drumAt(limb, p[0], p[1])
+            val (drum, d) = drumAt(limb, p[0], p[1]) ?: continue
             out += Choice(drum, limb, (p[2] - .6f).coerceIn(0f, 1.5f) * (.3f + .7f * exp(-d / 8f)), l)
         }
         out.sortByDescending { it.score }
@@ -162,7 +164,7 @@ class Tracker(var aspect: Float = 1.6f) {
 
     /** The player was asked to hit [drum] and did it at [t]: returns where that was. Call [decide] first, at the blow. */
     @Synchronized fun teach(t: Long, drum: Drum): Pair<Float, Float>? {
-        val (limb, p) = Limb.entries.filter { it.foot == drum.foot }.mapNotNull { l -> bottom(l, t)?.let { l to it } }.maxByOrNull { it.second[2] } ?: return null
+        val (limb, p) = Limb.entries.filter { it.foot == (drum.foot && feet) }.mapNotNull { l -> bottom(l, t)?.let { l to it } }.maxByOrNull { it.second[2] } ?: return null
         if (p[2] < .5f) return null
         learn(t) { if (it == limb) drum else null }
         return p[0] to p[1]
@@ -182,7 +184,7 @@ class Tracker(var aspect: Float = 1.6f) {
             val ahead = min((now - last.t) / 1e9f + .02f, .1f)
             val y = l.y + l.vy * ahead
             if (l.vy < speed || y - topY[k] < travel) continue
-            val (drum, _) = drumAt(limb, l.x, y)
+            val (drum, _) = drumAt(limb, l.x, y) ?: continue
             val z = zones.getValue(drum)
             if (abs(l.x - z.x) > z.rx * 1.5f || y < z.y - z.ry * .6f || l.y > z.y + z.ry * 2.5f) continue
             armed[k] = false

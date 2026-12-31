@@ -19,8 +19,8 @@ android {
         applicationId = "top.maxims.couchdrums"
         minSdk = 28
         targetSdk = sdk
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     if (signing.isNotEmpty()) signingConfigs.create("release") {
