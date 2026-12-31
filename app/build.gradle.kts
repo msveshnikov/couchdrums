@@ -38,7 +38,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions.jvmTarget = "17"
     testOptions.unitTests { isIncludeAndroidResources = true; all { it.testLogging.showStandardStreams = true; it.maxHeapSize = "2g" } }
-    lint.checkReleaseBuilds = false
+    lint { checkReleaseBuilds = false; checkOnly += listOf("NewApi", "InlinedApi", "MissingPermission", "UnsafeOptInUsageError"); abortOnError = true }
 }
 
 dependencies {

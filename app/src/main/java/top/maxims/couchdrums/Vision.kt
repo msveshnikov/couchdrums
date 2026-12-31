@@ -36,7 +36,7 @@ class Vision(private val c: Context, private val onBody: (Body) -> Unit, private
     private var lastMs = 0L; private var lastAt = 0L
     private var provider: ProcessCameraProvider? = null
 
-    @OptIn(ExperimentalCamera2Interop::class)
+    @OptIn(ExperimentalCamera2Interop::class, ExperimentalCameraInfo::class)
     fun start(owner: LifecycleOwner, view: PreviewView, front: Boolean, rotation: Int) {
         val f = ProcessCameraProvider.getInstance(c)
         f.addListener({

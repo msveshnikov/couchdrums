@@ -71,9 +71,9 @@ class MainActivity : ComponentActivity(), Actions {
         val turn = LocalConfiguration.current.orientation; val front = stage.prefs.front; val playing = stage.page != Page.Welcome
         val view = remember { PreviewView(this).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } }
         LaunchedEffect(turn, front) { spot = "zones-$turn-$front"; stage.zones = readZones(); engine.zones(stage.zones, true) }
-        var side by remember { mutableIntStateOf(display?.rotation ?: 0) }      // also notices a turn upside down
+        var side by remember { mutableIntStateOf(windowManager.defaultDisplay.rotation) }      // also notices a turn upside down
         val moving = stage.page == Page.Play || stage.page == Page.Teach
-        LaunchedEffect(moving) { var seen = 0L; while (moving) withFrameNanos { stage.tick = System.nanoTime(); side = display?.rotation ?: 0
+        LaunchedEffect(moving) { var seen = 0L; while (moving) withFrameNanos { stage.tick = System.nanoTime(); side = windowManager.defaultDisplay.rotation
             if (stage.body?.seen?.any { it > .35f } == true) seen = stage.tick
             stage.bodySeen = stage.tick - seen < 2_000_000_000L; stage.fps = engine.vision.fps } }
         LifecycleResumeEffect(side, front, playing) {
