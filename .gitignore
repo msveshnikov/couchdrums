@@ -1,0 +1,8 @@
+.gradle
+build
+shots
+local.properties
+keystore.properties
+*.keystore
+*.task
+*.apk

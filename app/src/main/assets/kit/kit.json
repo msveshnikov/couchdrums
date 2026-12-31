@@ -1,0 +1,320 @@
+{
+ "kickL": [
+  {
+   "file": "kickL_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "kickL_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "kickL_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "kickL_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "kickL_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "kickL_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "kickL_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "kickL_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "kickL_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "kickL_4_1.ogg",
+   "layer": 4
+  }
+ ],
+ "kickR": [
+  {
+   "file": "kickR_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "kickR_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "kickR_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "kickR_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "kickR_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "kickR_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "kickR_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "kickR_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "kickR_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "kickR_4_1.ogg",
+   "layer": 4
+  }
+ ],
+ "snare": [
+  {
+   "file": "snare_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "snare_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "snare_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "snare_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "snare_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "snare_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "snare_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "snare_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "snare_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "snare_4_1.ogg",
+   "layer": 4
+  },
+  {
+   "file": "snare_5_0.ogg",
+   "layer": 5
+  },
+  {
+   "file": "snare_5_1.ogg",
+   "layer": 5
+  }
+ ],
+ "tom": [
+  {
+   "file": "tom_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "tom_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "tom_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "tom_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "tom_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "tom_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "tom_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "tom_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "tom_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "tom_4_1.ogg",
+   "layer": 4
+  }
+ ],
+ "floor": [
+  {
+   "file": "floor_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "floor_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "floor_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "floor_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "floor_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "floor_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "floor_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "floor_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "floor_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "floor_4_1.ogg",
+   "layer": 4
+  }
+ ],
+ "hat": [
+  {
+   "file": "hat_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "hat_0_1.ogg",
+   "layer": 0
+  },
+  {
+   "file": "hat_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "hat_1_1.ogg",
+   "layer": 1
+  },
+  {
+   "file": "hat_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "hat_2_1.ogg",
+   "layer": 2
+  },
+  {
+   "file": "hat_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "hat_3_1.ogg",
+   "layer": 3
+  },
+  {
+   "file": "hat_4_0.ogg",
+   "layer": 4
+  },
+  {
+   "file": "hat_4_1.ogg",
+   "layer": 4
+  }
+ ],
+ "ride": [
+  {
+   "file": "ride_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "ride_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "ride_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "ride_3_0.ogg",
+   "layer": 3
+  },
+  {
+   "file": "ride_4_0.ogg",
+   "layer": 4
+  }
+ ],
+ "crash1": [
+  {
+   "file": "crash1_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "crash1_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "crash1_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "crash1_3_0.ogg",
+   "layer": 3
+  }
+ ],
+ "crash2": [
+  {
+   "file": "crash2_0_0.ogg",
+   "layer": 0
+  },
+  {
+   "file": "crash2_1_0.ogg",
+   "layer": 1
+  },
+  {
+   "file": "crash2_2_0.ogg",
+   "layer": 2
+  },
+  {
+   "file": "crash2_3_0.ogg",
+   "layer": 3
+  }
+ ]
+}

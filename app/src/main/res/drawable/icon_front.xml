@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- a sofa whose seat is a drum -->
+    <path android:fillColor="#FF6B2C" android:pathData="M33,50 V41 a8,8 0 0 1 8,-8 h26 a8,8 0 0 1 8,8 v9 a9,5 0 0 0 -4,3 a17,7.5 0 0 0 -34,0 a9,5 0 0 0 -4,-3z" />
+    <path android:fillColor="#FF6B2C" android:pathData="M29,53 a5.5,5.5 0 0 1 5.5,5.5 v7 a19.5,8 0 0 0 39,0 v-7 a5.5,5.5 0 1 1 8,4.9 v8.100 a5,5 0 0 1 -5,5 h-45 a5,5 0 0 1 -5,-5 v-8.100 a5.500,5.500 0 0 1 2.500,-10.400z" />
+    <path android:fillColor="#F3F1EC" android:pathData="M38.500,56 a15.500,6.300 0 1 1 31,0 a15.500,6.300 0 1 1 -31,0z" />
+    <path android:strokeColor="#F3F1EC" android:strokeWidth="2.600" android:strokeLineCap="round" android:pathData="M56,55 L72,27" />
+</vector>
