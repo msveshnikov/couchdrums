@@ -13,7 +13,7 @@ Prop the phone up, grab two sticks (rulers will do), hit the pillows, and a real
 
 <img src="docs/play.gif" width="860" alt="A groove on the Couch Drums screen: glowing drums over a sofa light up with every hit">
 
-### [⬇ Download the APK](https://maxims.top/couchdrums/)
+### [⬇ Download the APK](https://maxims.top/couchdrums/) · [▶ Trailer](https://www.youtube.com/shorts/asihQPD5Byg)
 
 </div>
 

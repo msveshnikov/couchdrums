@@ -22,7 +22,7 @@ import java.io.File
 import kotlin.math.*
 
 /** Frames of the promo video and the pictures for the store: the rendered sofa, the neon drums and the app's own screens over it.
- *  promo <promo/out> <fonts> frames a b | store <store> */
+ *  promo <promo/out> <fonts> frames a b | card | store <store> */
 private const val BAR = 1.6; private const val BASE = 100_000_000_000L
 private class Ev(val t: Double, val d: Drum, val v: Float)
 private lateinit var out: File; private var EV = emptyList<Ev>(); private var pillow = emptyList<Double>()
@@ -73,8 +73,8 @@ private fun zones_(f: Int, d: Drum) = (zones[f] ?: zones[f - 1])?.get(d) ?: floa
     Text(s, m.graphicsLayer { val z = 1.5f - .5f * k; scaleX = z; scaleY = z; alpha = k.coerceIn(0f, 1f) }, style = st)
 }
 private class Cap(val a: Double, val b: Double, val text: String, val y: Float = 300f, val size: Float = 92f)
-private val CAPS = listOf(Cap(.15, 1.0, "NO\n*DRUM KIT?*"), Cap(1.0, 1.25, "YOU"), Cap(1.25, 1.5, "YOU HAVE"), Cap(1.5, 2.0, "YOU HAVE\n*A COUCH.*"), Cap(2.0, 3.0, "PROP UP\n*YOUR PHONE*"), Cap(3.0, 4.0, "HIT THE\n*PILLOWS*"),
-    Cap(4.0, 5.0, "PILLOWS IN.", size = 98f), Cap(5.0, 6.0, "*METAL OUT.*", size = 98f), Cap(6.0, 7.0, "CAMERA SEES *WHERE*", 210f, 62f), Cap(7.0, 8.0, "MIC HEARS *WHEN*", 210f, 62f), Cap(8.0, 10.0, "*DOUBLE KICK*\nINCLUDED"),
+private val CAPS = listOf(Cap(.15, 1.0, "NO\n*DRUM KIT?*", 200f), Cap(1.0, 1.25, "YOU", 1190f), Cap(1.25, 1.5, "YOU HAVE", 1190f), Cap(1.5, 2.0, "YOU HAVE\n*A COUCH.*", 1190f), Cap(2.0, 3.0, "PROP UP\n*YOUR PHONE*"), Cap(3.0, 4.0, "HIT THE\n*PILLOWS*", 170f),
+    Cap(4.0, 5.0, "PILLOWS IN.", 240f, size = 98f), Cap(5.0, 6.0, "*METAL OUT.*", 240f, size = 98f), Cap(6.0, 7.0, "CAMERA SEES *WHERE*", 210f, 62f), Cap(7.0, 8.0, "MIC HEARS *WHEN*", 210f, 62f), Cap(8.0, 10.0, "*DOUBLE KICK*\nINCLUDED"),
     Cap(10.0, 11.0, "*RECORD* YOUR TAKES", 210f, 62f), Cap(11.0, 12.0, "SHARE *WAV + MIDI*", 210f, 62f), Cap(12.0, 13.0, "NO INTERNET.\n*NO ADS.*", size = 84f), Cap(13.0, 14.0, "CAT\n*APPROVED.*"))
 
 private val ICON = listOf(0xFFFF6B2C to "M33,50 V41 a8,8 0 0 1 8,-8 h26 a8,8 0 0 1 8,8 v9 a9,5 0 0 0 -4,3 a17,7.5 0 0 0 -34,0 a9,5 0 0 0 -4,-3z",
@@ -84,7 +84,7 @@ private fun DrawScope.icon(c: Offset, w: Float) { val k = w / 72f; withTransform
 
 @Composable private fun End(t: Double, line: String, sub: String) = Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF2A2140), Color(0xFF0B0B12)), radius = 1300f))) {
     val a = t - 16 * BAR; val f = exp(-a / .45).toFloat()
-    Canvas(Modifier.fillMaxSize()) { val w = 900f; withTransform({ translate(90f, 860f); scale(1f + .05f * f, 1f + .05f * f, Offset(450f, 360f)) }) { val o = drawContext.size; drawContext.size = Size(w, w / 1.25f); sofa(); drawContext.size = o }
+    Canvas(Modifier.fillMaxSize()) { val w = 900f; withTransform({ translate(90f, 795f); scale(1f + .05f * f, 1f + .05f * f, Offset(450f, 360f)) }) { val o = drawContext.size; drawContext.size = Size(w, w / 1.25f); sofa(); drawContext.size = o }
         for (i in 0 until 40) { val an = i * 2.399f; val r = 260f + 900f * (1 - exp(-a / .6).toFloat()) * (.4f + (i * 37 % 60) / 60f); drawCircle(Color(Drum.entries[i % 9].color).copy(alpha = f * .9f), 7f, Offset(540f + cos(an) * r, 1150f + sin(an) * r * .9f)) } }
     Column(Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { 330f.toDp() }), horizontalAlignment = Alignment.CenterHorizontally) {
         Words("*COUCH*\nDRUMS", a, size = 150f); Spacer(Modifier.height(with(LocalDensity.current) { 26f.toDp() })); if (a > .4) Words(line, a - .4, size = 50f) }
@@ -123,6 +123,8 @@ private val PICS = listOf(
 fun main(a: Array<String>) {
     load(File(a[0]), File(a[1])); S.ru = false
     if (a[2] == "phone") { val s = Stage().apply { page = Page.Welcome }; ImageComposeScene(710, 1540, Density(1.9f)) { Box(Modifier.fillMaxSize().background(C.back)) { App(s, object : Actions {}) {} } }.also { save(it, File(out, "phone.png"), 0, true); it.close() }; return }
+    if (a[2] == "card") { val img = org.jetbrains.skia.Image.makeFromEncoded(File(out, "raw/feature.jpg").readBytes()).toComposeImageBitmap()
+        ImageComposeScene(2048, 1000, Density(2f)) { Canvas(Modifier.fillMaxSize()) { photo(img); neon(9000, 194 / 30.0, all = true) } }.also { save(it, File(out, "card.png"), 0, true); it.close() }; return }
     if (a[2] == "store") { val store = File(a[3])
         if (File(out, "raw/feature.jpg").exists()) ImageComposeScene(1024, 500, Density(1f)) { Feature(org.jetbrains.skia.Image.makeFromEncoded(File(out, "raw/feature.jpg").readBytes()).toComposeImageBitmap()) }.also { save(it, File(store, "feature-1024x500.jpg"), 0, false); it.close() }
         ImageComposeScene(512, 512, Density(1f)) { Canvas(Modifier.fillMaxSize()) { drawRect(C.back); icon(Offset(256f, 262f), 512f * .98f) } }.also { save(it, File(store, "icon-512.png"), 0, true); it.close() }
